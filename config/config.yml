@@ -50,11 +50,13 @@ snapshots:
   retain:
     default: 14
 
-# มุมมองรวมทุกกล้องในจอเดียว (Birdseye) แสดงครบทุกกล้องตลอดเวลา
+# มุมมองรวมทุกกล้องในจอเดียว (Birdseye) แสดงครบทุกกล้องตลอดเวลา (ขนาด 1:1 พอดีจอมือถือ)
 birdseye:
   enabled: true
   mode: continuous
   restream: true
+  width: 1080
+  height: 1080
 
 camera_groups:
   all_in_one:
