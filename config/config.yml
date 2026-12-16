@@ -1,0 +1,145 @@
+mqtt:
+  enabled: false
+
+# ตั้งค่าสำหรับ UGREEN NAS (Intel Pentium Gold 8505 + Intel QuickSync iGPU)
+ffmpeg:
+  hwaccel_args: preset-vaapi
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+objects:
+  track:
+    - person
+    - car
+    - motorcycle
+    - dog
+    - cat
+
+# ตั้งค่าการบันทึกเพื่อถนอม HDD (IronWolf Pro / Toshiba N300)
+# บันทึกเฉพาะตอนมีความเคลื่อนไหว/พบคนหรือวัตถุ ไม่เขียน 24/7 ตลอดเวลา
+record:
+  enabled: true
+  alerts:
+    retain:
+      days: 14
+      mode: active_objects
+  detections:
+    retain:
+      days: 14
+      mode: active_objects
+
+  continuous:
+    days: 0
+  motion:
+    days: 3
+snapshots:
+  enabled: true
+  timestamp: true
+  bounding_box: true
+  retain:
+    default: 14
+
+# มุมมองรวมทุกกล้องอัตโนมัติ (Birdseye) แสดงกล้องที่มีความเคลื่อนไหว/วัตถุขึ้นจอใหญ่ให้อัตโนมัติ
+birdseye:
+  enabled: true
+  mode: motion
+
+go2rtc:
+  streams:
+    # 1. Frontyard (Yoosee - UDP, HEVC 1920x2160)
+    frontyard_main:
+      - rtsp://192.168.1.101:554/onvif1
+    frontyard_sub:
+      - rtsp://192.168.1.101:554/onvif2
+
+    # 2. Living room (Tuya / AJCloud - HEVC 2304x1296 / H264 640x360)
+    living_room_main:
+      - rtsp://{FRIGATE_LIVING_ROOM_USER}:{FRIGATE_LIVING_ROOM_PASS}@192.168.1.102:554/live/ch0
+    living_room_sub:
+      - rtsp://{FRIGATE_LIVING_ROOM_USER}:{FRIGATE_LIVING_ROOM_PASS}@192.168.1.102:554/live/ch1
+
+    # 3. NetCam2 (VStarcam / Eye4 - พอร์ต 10554, HEVC 2304x1296 / 640x360)
+    netcam2_main:
+      - rtsp://{FRIGATE_NETCAM2_USER}:{FRIGATE_NETCAM2_PASS}@192.168.1.119:10554/tcp/av0_0
+    netcam2_sub:
+      - rtsp://{FRIGATE_NETCAM2_USER}:{FRIGATE_NETCAM2_PASS}@192.168.1.119:10554/tcp/av0_1
+
+cameras:
+  frontyard:
+    enabled: true
+    ffmpeg:
+      input_args: preset-rtsp-udp
+      inputs:
+        - path: rtsp://192.168.1.101:554/onvif1
+          roles:
+            - record
+        - path: rtsp://192.168.1.101:554/onvif2
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 640
+      height: 720
+      fps: 5
+    live:
+      streams:
+        Frontyard (HD): frontyard_main
+        Frontyard (Sub): frontyard_sub
+
+  living_room:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/living_room_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/living_room_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+      fps: 5
+    live:
+      streams:
+        Living Room (HD): living_room_main
+        Living Room (Sub): living_room_sub
+
+  netcam2:
+    enabled: true
+    ffmpeg:
+      # VStarcam ส่ง HEVC ที่ขาด VPS header ในบางเฟรม จึงปิด VAAPI เฉพาะตัวนี้เพื่อไม่ให้ ffmpeg แครช
+      hwaccel_args: []
+      inputs:
+        - path: rtsp://127.0.0.1:8554/netcam2_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/netcam2_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+      fps: 5
+    live:
+      streams:
+        NetCam2 (HD): netcam2_main
+        NetCam2 (Sub): netcam2_sub
+version: 0.18-0

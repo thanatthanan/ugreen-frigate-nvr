@@ -1,0 +1,21 @@
+# Secrets & environment
+.env
+.env.local
+.env.*.local
+
+# Frigate runtime, databases, secrets, and caches (only track config/config.yml)
+config/*
+!config/config.yml
+
+# Media, recordings, snapshots, backups, and VPN state
+storage/
+backups/
+tailscale-state/
+snapshots/
+preview.html
+
+# macOS / OS metadata
+.DS_Store
+._*
+**/.DS_Store
+**/._*
