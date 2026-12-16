@@ -50,10 +50,17 @@ snapshots:
   retain:
     default: 14
 
-# มุมมองรวมทุกกล้องอัตโนมัติ (Birdseye) แสดงกล้องที่มีความเคลื่อนไหว/วัตถุขึ้นจอใหญ่ให้อัตโนมัติ
+# มุมมองรวมทุกกล้องในจอเดียว (Birdseye) แสดงครบทุกกล้องตลอดเวลา
 birdseye:
   enabled: true
-  mode: motion
+  mode: continuous
+  restream: true
+
+camera_groups:
+  all_in_one:
+    order: 1
+    cameras:
+      - birdseye
 
 go2rtc:
   streams:
