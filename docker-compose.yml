@@ -58,3 +58,26 @@ services:
       - .env
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+
+  frigate-telegram:
+    container_name: frigate-telegram
+    image: python:3.12-alpine
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 64m
+    command: ["python3", "/app/notifier.py"]
+    volumes:
+      - ./telegram-notifier/notifier.py:/app/notifier.py:ro
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Bangkok
+      PYTHONDONTWRITEBYTECODE: "1"
+      FRIGATE_URL: http://frigate:5000
+      CAMERAS: frontyard
+      POLL_INTERVAL: "5"
+      GENAI_WAIT_SECONDS: "75"
+      MIN_THREAT_LEVEL: "0"
+      COOLDOWN_SECONDS: "15"
+    depends_on:
+      - frigate

@@ -19,3 +19,8 @@ preview.html
 ._*
 **/.DS_Store
 **/._*
+
+# Python bytecode
+__pycache__/
+**/__pycache__/
+*.py[cod]

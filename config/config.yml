@@ -1,6 +1,22 @@
 mqtt:
   enabled: false
 
+# เชื่อมต่อ Local Vision AI (Ollama บน Mac mini ผ่านสายตรง 10GbE 10.0.0.4)
+genai:
+  mac_mini_ollama:
+    provider: ollama
+    base_url: http://10.0.0.4:11434
+    model: gemma3:4b
+    roles:
+      - descriptions
+      - chat
+
+# แจ้งเตือน Web Push เข้ามือถือ/เบราว์เซอร์ (เปิดเฉพาะกล้อง frontyard ด้านล่าง)
+notifications:
+  enabled: true
+  email: thanatthanan@users.noreply.github.com
+  cooldown: 30
+
 # ตั้งค่าสำหรับ UGREEN NAS (Intel Pentium Gold 8505 + Intel QuickSync iGPU)
 ffmpeg:
   hwaccel_args: preset-vaapi
@@ -105,6 +121,74 @@ cameras:
       streams:
         Frontyard (HD): frontyard_main
         Frontyard (Sub): frontyard_sub
+    notifications:
+      enabled: true
+      cooldown: 30
+    motion:
+      mask:
+        street_and_trees:
+          friendly_name: ถนนและต้นไม้หน้าบ้าน
+          coordinates: 0,0,1,0,1,0.23,0.6,0.21,0.59,0.28,0,0.26
+        timestamp_bottom:
+          friendly_name: แถบเวลาภาพล่าง
+          coordinates: 0,0.5,0.32,0.5,0.32,0.535,0,0.535
+        koi_pond:
+          friendly_name: บ่อปลาคราฟ
+          coordinates: 0.06,0.71,0.34,0.79,0.26,0.94,0.06,0.85
+    zones:
+      front_gate:
+        friendly_name: ประตูรั้ว / โรงจอดรถ
+        coordinates: 0,0.375,0.58,0.39,0.6,0.43,0.76,0.505,0,0.505
+        inertia: 3
+      front_porch:
+        friendly_name: หน้าประตูบ้าน / จุดวางพัสดุ
+        coordinates: 0.3,0.55,0.72,0.52,0.68,1,0,1,0,0.87,0.26,0.94,0.35,0.78
+        inertia: 3
+    objects:
+      genai:
+        enabled: true
+        use_snapshot: true
+        objects:
+          - person
+        required_zones:
+          - front_gate
+          - front_porch
+        prompt: "อธิบายเฉพาะสิ่งที่เห็นจริงในภาพกล้องหน้าบ้านเป็นภาษาไทยสั้น กระชับ 1-2 ประโยค (ห้ามขึ้นต้นว่า 'จากภาพที่ให้มา' และห้ามเดาสิ่งที่มองไม่เห็น)"
+        object_prompts:
+          person: "อธิบายบุคคลในภาพกล้องหน้าบ้าน (ภาพบนคือประตูรั้วและโรงจอดรถที่มีรถ SUV สีขาวจอดประจำ ภาพล่างคือหน้าประตูบ้านและม้านั่งวางพัสดุ) เป็นภาษาไทยสั้น กระชับ 1-2 ประโยค ระบุเฉพาะสิ่งที่เห็นจริง: การแต่งกาย, ทิศทางเดินเข้า/ออก/ยืนรอ/วางของ และถือสิ่งของหรือไม่ (ห้ามขึ้นต้นว่า 'จากภาพที่ให้มา' และห้ามเดาเกินจริง)"
+    review:
+      alerts:
+        labels:
+          - person
+        required_zones:
+          - front_gate
+          - front_porch
+      detections:
+        labels:
+          - person
+          - car
+          - motorcycle
+          - dog
+          - cat
+        required_zones:
+          - front_gate
+          - front_porch
+      genai:
+        enabled: true
+        alerts: true
+        detections: false
+        image_source: recordings
+        preferred_language: "Thai (เขียน observations, scene, title และ shortSummary เป็นภาษาไทยเท่านั้น โดยให้ shortSummary ยาว 80-115 ตัวอักษรจบประโยคสมบูรณ์, scene ยาว 180-320 ตัวอักษร และ confidence เป็นทศนิยม 0.0-1.0 เช่น 0.85)"
+        activity_context_prompt: |
+          คุณคือ AI วิเคราะห์ความปลอดภัยกล้องวงจรปิดหน้าบ้าน (กล้อง 2 เลนส์ซ้อนกัน: ภาพบนคือประตูรั้วและโรงจอดรถที่มีรถ SUV สีขาวจอดประจำพร้อมกล่องแร็คหลังคาสีดำ ภาพล่างคือหน้าประตูบ้าน ม้านั่งวางพัสดุ กล่องของ บ่อปลา บันไดอะลูมิเนียมพิงผนัง และมอเตอร์ไซค์สีเหลือง — ของเหล่านี้วางอยู่ประจำบ้าน ไม่ใช่อาวุธ)
+          กฎสำคัญ:
+          - เขียนทุกฟิลด์ข้อความ (observations, scene, title, shortSummary) เป็นภาษาไทยที่เป็นธรรมชาติ อธิบายเฉพาะสิ่งที่เห็นจริง ห้ามเดาหรือแต่งเรื่องเกินจริง (เช่น อย่าระบุว่ารถยนต์เปิดประตูเองได้)
+          - ความยาวข้อความต้องเหมาะกับระบบ: title ไม่เกิน 45 ตัวอักษร, shortSummary ยาวประมาณ 80-115 ตัวอักษร (1-2 ประโยคครบจบความ ไม่ตัดกลางคำ), scene ยาวประมาณ 180-320 ตัวอักษร, observations ข้อละ 30-110 ตัวอักษร และ confidence เป็นทศนิยม 0.0-1.0 เท่านั้น (เช่น 0.85)
+
+          เกณฑ์ระดับความเสี่ยง (potential_threat_level):
+          - Level 0 (ปกติ): คนในบ้านเดินเข้า-ออกตามปกติ, เปิด-ปิดประตูรั้ว, เดินผ่านโรงจอดรถหรือหน้าประตูบ้าน, ขึ้นลงรถ, พนักงานส่งพัสดุ/ไรเดอร์มาวางของที่หน้าบ้านหรือม้านั่ง, รถหรือมอเตอร์ไซค์ที่จอดนิ่งอยู่แล้ว
+          - Level 1 (น่าสงสัย): คนแปลกหน้ายืนด้อม ๆ มอง ๆ ลองจับลูกบิด/ประตูรั้ว/ประตูรถโดยไม่ได้เข้าตามปกติ, ปีนรั้ว, หยิบของออกไปอย่างน่าสงสัย, หรือคนแปลกหน้าเดินวนเวียนผิดปกติช่วงดึก (23:00 - 05:00)
+          - Level 2 (อันตราย): เห็นชัดว่าถืออาวุธหรืออุปกรณ์งัดแงะ, กำลังงัดประตู ทำลายทรัพย์สิน หรือขโมยของ
 
   living_room:
     enabled: true
@@ -127,6 +211,8 @@ cameras:
       streams:
         Living Room (HD): living_room_main
         Living Room (Sub): living_room_sub
+    notifications:
+      enabled: false
 
   netcam2:
     enabled: true
@@ -151,4 +237,6 @@ cameras:
       streams:
         NetCam2 (HD): netcam2_main
         NetCam2 (Sub): netcam2_sub
+    notifications:
+      enabled: false
 version: 0.18-0
